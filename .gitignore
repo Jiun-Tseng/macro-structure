@@ -1,0 +1,22 @@
+# Python virtual environments (any name)
+.venv/
+venv/
+env/
+.venv*/
+venv*/
+*-venv/
+
+# Secrets
+.env
+.env.*
+
+# Downloaded price data (re-created on first run)
+prices_cache.csv
+
+# Demo output (synthetic data, regenerate with --demo)
+output_demo/
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store
