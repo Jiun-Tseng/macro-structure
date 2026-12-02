@@ -65,6 +65,15 @@ GROUP_COLORS = {
     "Emerging": "#00b894",
     "Bonds & gold": "#f2a600",
 }
+# Display names for the legend only; the keys above are written to the CSV.
+GROUP_LABELS = {
+    "Americas & Asia-Pac developed": "Developed: Americas and Asia-Pacific",
+    "Europe developed": "Developed: Europe",
+    "Emerging": "Emerging markets",
+    "Bonds & gold": "Bonds and gold",
+}
+SOURCE = "Source: Yahoo Finance weekly returns"
+DEMO_SOURCE = "Source: synthetic demo data (not market data)"
 TEXT = "#191919"
 TEXT_2 = "#666666"
 GRID = "#e6e6e6"
@@ -155,7 +164,7 @@ def style_axes(ax):
 
 # --- Step 2: ancestry-style maps -------------------------------------------
 
-def ancestry_maps(rets, years, out_dir=OUT):
+def ancestry_maps(rets, years, out_dir=OUT, source=SOURCE):
     """One panel per calendar year; each dot is an asset at (PC1, PC2) loading.
     Assets close together move together."""
     n = len(years)
@@ -175,7 +184,7 @@ def ancestry_maps(rets, years, out_dir=OUT):
         for g, color in GROUP_COLORS.items():
             idx = [t for t in L.index if UNIVERSE[t][1] == g]
             ax.scatter(L.loc[idx, "PC1"], L.loc[idx, "PC2"], s=46, color=color,
-                       edgecolor="white", linewidth=1.2, zorder=3, label=g)
+                       edgecolor="white", linewidth=1.2, zorder=3, label=GROUP_LABELS[g])
         # Label bonds & gold always, stock ETFs only if they stand apart.
         xy = L[["PC1", "PC2"]].values
         dist = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1))
@@ -189,7 +198,7 @@ def ancestry_maps(rets, years, out_dir=OUT):
         ax.axvline(0, color="#bdbdbd", lw=0.8, zorder=1)
         ax.set_xlim(-1.05, 1.05)
         ax.set_ylim(-1.05, 1.05)
-        ax.set_title(f"{yr}   PC1 {share1:.0%}  |  PC2 {share2:.0%} of movement",
+        ax.set_title(f"{yr} (PC1: {share1:.0%}, PC2: {share2:.0%} of variance)",
                      fontsize=10, color=TEXT, loc="left")
         style_axes(ax)
 
@@ -202,16 +211,19 @@ def ancestry_maps(rets, years, out_dir=OUT):
     for ax in axes[n:]:
         ax.set_visible(False)
     for ax in axes[(nrows - 1) * ncols:]:
-        ax.set_xlabel("PC1 loading (risk-on force)", fontsize=9, color=TEXT_2)
+        ax.set_xlabel("PC1 loading (global equity factor)", fontsize=9, color=TEXT_2)
     for ax in axes[::ncols]:
-        ax.set_ylabel("PC2 loading", fontsize=9, color=TEXT_2)
+        ax.set_ylabel("PC2 loading (interest-rate factor)", fontsize=9, color=TEXT_2)
 
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False,
                fontsize=9, bbox_to_anchor=(0.5, 0.985))
-    fig.suptitle("Ancestry-style maps of global markets: where each asset sits on the top two forces",
+    fig.suptitle(f"Principal component maps of {rets.shape[1]} global ETFs, by year",
                  fontsize=13, color=TEXT, y=1.01)
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.tight_layout(rect=(0, 0.02, 1, 0.96))
+    fig.text(0.01, 0.0, f"{source}; author's calculations. "
+             "Each panel uses one calendar year of data.",
+             fontsize=8, color=TEXT_2, ha="left", va="bottom")
     path = os.path.join(out_dir, "step2_ancestry_maps.png")
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -222,7 +234,7 @@ def ancestry_maps(rets, years, out_dir=OUT):
 # --- Step 3: how many forces are real, over time ---------------------------
 
 def count_real_forces(rets, window_weeks=104, short_window=52, n_shuffles=50,
-                      out_dir=OUT):
+                      out_dir=OUT, source=SOURCE):
     """Rolling PCA using only the past `window_weeks` weeks at each date.
     Records PC1's share (high = diversification failing) and how many PCs beat
     the Marchenko-Pastur and shuffle noise edges. 104 weeks because with ~30
@@ -271,36 +283,39 @@ def count_real_forces(rets, window_weeks=104, short_window=52, n_shuffles=50,
     a1.plot(df.index, df["pc1_share"], color=blue, lw=2,
             label=f"{window_weeks}-week window")
     a1.plot(df.index, df[pc1_short.name], color=aqua, lw=1.4,
-            label=f"{short_window}-week window (reacts faster, starts a year earlier)")
+            label=f"{short_window}-week window (faster signal)")
     a1.legend(frameon=False, fontsize=9, loc="lower left")
-    a1.set_ylabel("Share of movement\nexplained by PC1", fontsize=9, color=TEXT_2)
+    a1.set_ylabel("Variance explained\nby PC1", fontsize=9, color=TEXT_2)
     a1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
-    a1.set_title("When PC1 jumps, everything is moving together (diversification failing)",
+    a1.set_title("Risk concentration: share of total variance explained by PC1",
                  fontsize=10, color=TEXT, loc="left")
 
     a2.step(df.index, df["n_real_shuffle"], where="post", color=blue, lw=2,
-            label="Shuffle test")
+            label="Permutation (shuffle) test")
     a2.step(df.index, df["n_real_mp_adjusted"], where="post", color=orange, lw=2,
-            label="Marchenko-Pastur (adjusted)")
-    a2.set_ylabel("Number of PCs\nabove noise", fontsize=9, color=TEXT_2)
+            label="Marchenko–Pastur (adjusted for PC1)")
+    a2.set_ylabel("Components above\nnoise threshold", fontsize=9, color=TEXT_2)
     a2.yaxis.set_major_locator(plt.MaxNLocator(integer=True))
     a2.legend(frameon=False, fontsize=9, loc="lower right", ncol=2,
               bbox_to_anchor=(1.0, 1.0))
-    a2.set_title("How many independent forces are real (fewer = markets collapsing into one bet)",
+    a2.set_title("Number of significant principal components",
                  fontsize=10, color=TEXT, loc="left")
 
     a3.plot(df.index, df["TLT_on_PC1"], color=blue, lw=2)
     a3.axhline(0, color="#9c9c9c", lw=1)
-    a3.set_ylabel("Long Treasuries'\nloading on PC1", fontsize=9, color=TEXT_2)
-    a3.set_title("Below zero: Treasuries hedge stocks.  Above zero: the hedge has broken",
+    a3.set_ylabel("TLT loading\non PC1", fontsize=9, color=TEXT_2)
+    a3.set_title("Equity–Treasury relationship: negative loading = hedges equities, positive = moves with equities",
                  fontsize=10, color=TEXT, loc="left")
 
     for ax in (a1, a2, a3):
         style_axes(ax)
-    fig.suptitle(f"Rolling PCA, {window_weeks}-week windows ({short_window}-week also shown "
-                 f"for PC1 share), {int(df['n_assets'].median())} assets",
+    fig.suptitle(f"Rolling PCA of {int(df['n_assets'].median())} global ETFs: "
+                 f"{window_weeks}-week windows, with {short_window}-week PC1 share",
                  fontsize=13, color=TEXT, x=0.01, ha="left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.text(0.01, 0.0, f"{source}, {rets.index[0]:%B %Y} to {rets.index[-1]:%B %Y}; "
+             "author's calculations. Rolling windows use only past data.",
+             fontsize=8, color=TEXT_2, ha="left", va="bottom")
     path = os.path.join(out_dir, "step3_real_forces.png")
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -318,16 +333,19 @@ def main():
     if args.demo:
         from demo_data import simulate_weekly_returns
         out_dir, rets = "output_demo", simulate_weekly_returns(UNIVERSE, START)
+        source = DEMO_SOURCE
     else:
         out_dir, rets = OUT, load_weekly_returns()
+        source = SOURCE
     os.makedirs(out_dir, exist_ok=True)
     print(f"Step 1: {rets.shape[1]} assets, {rets.shape[0]} weeks "
           f"({rets.index[0].date()} to {rets.index[-1].date()})")
 
     years = [int(y) for y in args.years.split(",")]
-    print("Step 2:", ancestry_maps(rets, years, out_dir=out_dir))
+    print("Step 2:", ancestry_maps(rets, years, out_dir=out_dir, source=source))
 
-    df, path = count_real_forces(rets, window_weeks=args.window, out_dir=out_dir)
+    df, path = count_real_forces(rets, window_weeks=args.window, out_dir=out_dir,
+                                 source=source)
     print("Step 3:", path)
     print("\nYearly averages:")
     summary = df[["pc1_share_52w", "pc1_share", "n_real_shuffle", "n_real_mp_adjusted",
