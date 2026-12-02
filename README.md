@@ -4,9 +4,9 @@ Applies two PCA tools from statistical genetics to global macro markets:
 
 1. **Ancestry maps.** For each calendar year, a PC1-vs-PC2 map of 30 ETFs
    (22 country stock funds, plus Treasuries, TIPS, credit, EM bonds, intl
-   bonds and gold). Assets that sit close together move together, the way
-   people with shared ancestry cluster on a genetic PCA map.
-2. **How many PCs are real.** A rolling 104-week correlation PCA that counts
+   bonds and gold). Assets that sit close together move together, same as
+   individuals with shared ancestry cluster on a genetic PCA map.
+2. **Artifact reduction PC.** A rolling 104-week correlation PCA that counts
    how many eigenvalues beat noise, using two tests: the Marchenko-Pastur
    edge (the market-data cousin of the Tracy-Widom test in Patterson, Price &
    Reich 2006) and a shuffle (permutation) test. It also tracks PC1's share
@@ -24,16 +24,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-python macro_structure_pca.py --demo   # simulated data, no internet
+python macro_structure_pca.py --demo   # simulated data
 python macro_structure_pca.py          # real data
 ```
 
-The first real run downloads prices and caches them in `prices_cache.csv`.
-Delete that file to refresh the data. Real-data results go to `output/`.
-Demo results go to `output_demo/` (same file names), so a demo run never
-overwrites the real charts.
 
-| File | What it is |
+| File | Attachment |
 |---|---|
 | `step2_ancestry_maps.png` | One PC1/PC2 map per selected year |
 | `step2_loadings_by_year.csv` | Every asset's loadings behind those maps |
