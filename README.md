@@ -33,7 +33,8 @@ python macro_structure_pca.py          # real data
 |---|---|
 | `step2_ancestry_maps.png` | One PC1/PC2 map per selected year |
 | `step2_loadings_by_year.csv` | Every asset's loadings behind those maps |
-| `step3_real_forces.png` | Rolling PC1 share, number of real PCs, TLT on PC1 |
+| `step3_annotated_timeline.png` | Rolling PCA of 30 global ETFs: share of variance explained by PC1 (top) and TLT's loading on PC1 (bottom) |
+| `step3_real_forces.png` | Method detail: PC1 share, number of significant components, TLT on PC1 |
 | `step3_rolling_pca.csv` | The rolling numbers, one row per week. 2009 rows only have `pc1_share_52w` |
 
 Options: `--window 104` (main rolling window in weeks; the 52-week PC1 line

@@ -23,6 +23,8 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from timeline_chart import plot_annotated_timeline
+
 # ticker: (name, group). All trade from early 2008. Later-starting ETFs can be
 # added: each window uses whichever assets have a full history in it.
 UNIVERSE = {
@@ -347,6 +349,8 @@ def main():
     df, path = count_real_forces(rets, window_weeks=args.window, out_dir=out_dir,
                                  source=source)
     print("Step 3:", path)
+    csv = os.path.join(out_dir, "step3_rolling_pca.csv")
+    print("Step 3b:", plot_annotated_timeline(csv, os.path.join(out_dir, "step3_annotated_timeline.png")))
     print("\nYearly averages:")
     summary = df[["pc1_share_52w", "pc1_share", "n_real_shuffle", "n_real_mp_adjusted",
                   "TLT_on_PC1"]].groupby(df.index.year).mean().round(2)
